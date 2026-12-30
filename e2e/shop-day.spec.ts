@@ -1,21 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { accessible, fitsPhone, shot, signIn, signOut } from "./helpers.ts";
 
-const shots = process.env.SCREENSHOTS;
-const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
-
-async function accessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
-}
-async function signIn(page: Page, code: string, address = "/") {
-  await page.goto(address);
-  await page.getByLabel("Staff code").fill(code);
-  await page.getByLabel("PIN").fill("246810");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("navigation")).toBeVisible();
-}
-const signOut = (page: Page) => page.getByRole("button", { name: "Sign out" }).click();
 async function addItem(page: Page, item: Record<string, string>) {
   await page.getByRole("button", { name: "Add item" }).click();
   const dialog = page.getByRole("dialog");
@@ -135,7 +120,7 @@ test("a day in the shop", async ({ page }) => {
 
 test("a cashier sees only what a cashier needs", async ({ page }) => {
   await signIn(page, "bilal");
-  await expect(page.getByRole("navigation").getByRole("link")).toHaveText(["Sell", "Sales", "Drawer"]);
+  await expect(page.getByRole("navigation").getByRole("link")).toHaveText(["Sell", "Sales", "Customers", "Drawer"]);
   await page.goto("/#staff");
   await expect(page.getByRole("heading", { name: "Your drawer is closed" })).toBeVisible();
 });
@@ -230,4 +215,11 @@ test("sells from a tablet on the shop's network, over plain http", async ({ page
   await page.keyboard.press("F9");
   await page.getByRole("button", { name: "Finish sale" }).click();
   await expect(page.getByRole("heading", { name: "Payment taken" })).toBeVisible();
+});
+
+test("fits a phone on every page, in both languages", async ({ page }) => {
+  await signIn(page, "owner");
+  await fitsPhone(page);
+  await page.getByRole("button", { name: "اردو" }).click();
+  await fitsPhone(page);
 });

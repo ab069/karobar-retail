@@ -34,5 +34,11 @@ jobs:
         run: |
           curl --fail --silent --show-error -H 'x-karobar: 1' -H 'content-type: application/json' \
             -d '{"code":"owner","secret":"246810"}' http://localhost:3000/api/login
+      - name: Restore the backup into an empty database
+        run: |
+          for try in $(seq 30); do ls backups/karobar-*.dump && break; sleep 1; done
+          docker compose exec -T db createdb -U karobar restored
+          docker compose exec -T db pg_restore -U karobar -d restored --exit-on-error < backups/karobar-*.dump
+          docker compose exec -T db psql -U karobar -d restored -c 'select shop_name from settings' | grep 'My shop'
       - if: failure()
         run: docker compose logs

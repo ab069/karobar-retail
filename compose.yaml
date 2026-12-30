@@ -17,4 +17,25 @@ services:
     environment: { POSTGRES_USER: karobar, POSTGRES_DB: karobar, POSTGRES_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}" }
     volumes: ["data:/var/lib/postgresql"]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U karobar"], interval: 5s, retries: 20 }
+  backup:
+    image: postgres:18
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment: { PGHOST: db, PGUSER: karobar, PGDATABASE: karobar, PGPASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}" }
+    volumes: ["${BACKUP_DIR:-./backups}:/backups"]
+    # Once a day. Written under another name first, so a half-finished backup is never mistaken for a good one.
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          file=/backups/karobar-$$(date +%Y-%m-%d).dump
+          if pg_dump -Fc -f /backups/unfinished && mv /backups/unfinished "$$file"; then
+            echo "Saved $$file"
+            find /backups -name 'karobar-*.dump' -mtime +30 -delete
+          else
+            echo "BACKUP FAILED"
+          fi
+          sleep 86400
+        done
 volumes: { data: {} }

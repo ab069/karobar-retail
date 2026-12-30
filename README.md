@@ -8,15 +8,19 @@ A till for a general store. It runs on one computer in the shop and keeps workin
 - **Safe with money**: pressing the button twice, or losing the network halfway, still charges once
 - **Honest drawer**: opening float, cash in and out, and a count at closing
 - **Refunds**: whole or part, managers only
-- **Stock**: goods by piece or by weight, deliveries, counts, low-stock warnings
+- **Khata**: sell on account up to a limit, take payments and advances, see the full statement
+- **Stock**: goods by piece or by weight, deliveries, counts, low-stock warnings, import from a spreadsheet
+- **Branches**: separate stock, staff and drawers, with transfers between them
+- **Thermal printing** on a network receipt printer, Urdu included, or through the browser
+- **Backups** every day, by themselves
 - **Reports**: sales, profit, tax, best sellers
 - **English and Urdu**, on a computer, tablet or phone
 
-| Urdu on a phone | Receipt |
+| Urdu on a phone | A customer's account |
 |---|---|
-| <img src="docs/urdu.png" width="280" alt="The selling screen in Urdu on a phone"> | <img src="docs/receipt.png" width="480" alt="A finished sale with change due and a receipt"> |
+| <img src="docs/urdu.png" width="280" alt="The selling screen in Urdu on a phone"> | <img src="docs/khata.png" width="480" alt="A customer who has paid Rs 160 ahead, with the sale and the payment behind it"> |
 
-> **Early version (0.1).** Try it alongside your current till before you rely on it. Not here yet: several branches, credit customers (khata), cloud backup, direct thermal printing (receipts print through the browser), and importing items from a spreadsheet. The Urdu needs a native reader's review.
+> **Early version (0.2).** Try it alongside your current till before you rely on it. Direct printing has been tested against a simulated printer only, and every branch needs a connection to the one server. The Urdu needs a native reader's review.
 
 ## Install
 
@@ -34,21 +38,27 @@ Open <http://localhost:3000> and sign in with the staff code and PIN you just ch
 
 **Tablets and other computers** on the shop's network need the two settings explained in `.env`. Keep customers on a separate Wi-Fi.
 
-**Back up every day**, to a USB stick or another computer:
+**To update**, run `git pull` and then `docker compose up -d --build`. Your data stays.
+
+**Backups** are made every day into the `backups` folder and kept for 30 days. Set `BACKUP_DIR` in `.env` to a folder that Google Drive or OneDrive syncs, so a fire or a theft doesn't take them too. To bring one back into a new, empty installation:
 
 ```sh
-docker compose exec -T db pg_dump -U karobar -Fc karobar > karobar.dump
+docker compose stop app
+docker compose exec -T db dropdb -U karobar karobar
+docker compose exec -T db createdb -U karobar karobar
+docker compose exec -T db pg_restore -U karobar -d karobar < backups/karobar-2026-12-31.dump
+docker compose start app
 ```
 
 ## Who can do what
 
 | | Cashier | Manager | Owner |
 |---|:-:|:-:|:-:|
-| Sell, use a cash drawer, see own sales | ✓ | ✓ | ✓ |
+| Sell, use a cash drawer, see own sales, take customers' payments | ✓ | ✓ | ✓ |
 | Discount up to 10% | ✓ | ✓ | ✓ |
-| Larger discounts, refunds, all sales | | ✓ | ✓ |
+| Larger discounts, refunds, all sales, credit limits, correcting an account | | ✓ | ✓ |
 | Items, cost prices, stock, reports, activity, closing someone else's drawer | | ✓ | ✓ |
-| Staff and settings | | | ✓ |
+| Staff, branches and settings | | | ✓ |
 
 ## Work on it
 
@@ -62,7 +72,7 @@ npm run build && npm test
 
 To run it by hand, set `DATABASE_URL` to a PostgreSQL 18 database, then `npm run dev:server` and `npm run dev`.
 
-Sign-in, sales, stock and reports live in [karobar-core](https://github.com/ab069/karobar-core). This repository is the selling and items screens on top. Security: see [SECURITY.md](SECURITY.md).
+The screens and rules live in [karobar-core](https://github.com/ab069/karobar-core), shared with the other Karobar apps. This repository puts them together as a shop, with its installation, backups and browser tests. Security: see [SECURITY.md](SECURITY.md).
 
 ## Licence
 
