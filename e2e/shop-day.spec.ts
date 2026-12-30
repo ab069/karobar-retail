@@ -158,6 +158,20 @@ test("changing the bill after a lost answer does not charge twice", async ({ pag
   await expect(page.getByRole("row")).toHaveCount(3); // the heading, this sale and the one before
 });
 
+test("signs out of every tab, and says so when signing out didn't work", async ({ page, context }) => {
+  await signIn(page, "bilal");
+  await context.route("**/api/logout", (route) => route.abort(), { times: 1 });
+  await signOut(page);
+  await expect(page.getByRole("status").filter({ hasText: "Can't reach the shop server" })).toBeVisible();
+  // Another tab with the same sign-in closes too, so nobody's work stays readable in it.
+  const other = await context.newPage();
+  await other.goto("/#sales");
+  await expect(other.getByRole("heading", { name: "Sales" })).toBeVisible();
+  await signOut(page);
+  await expect(page.getByLabel("Staff code")).toBeVisible();
+  await expect(other.getByLabel("Staff code")).toBeVisible();
+});
+
 test("a barcode scanned into the quantity box keeps the bill", async ({ page }) => {
   await signIn(page, "bilal");
   await page.getByRole("button", { name: /Milk pack/ }).click();

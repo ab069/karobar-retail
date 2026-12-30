@@ -47,6 +47,8 @@ export async function fitsPhone(page: Page) {
     await link.click();
     await expect(link).toHaveAttribute("aria-current", "page");
     await expect(page.locator("main h1, main h2, main [type=search]").first()).toBeVisible();
+    // What a page loads has to fit too, not only its heading.
+    await expect(page.locator("main").getByText(/^(Loading|لوڈ ہو رہا ہے)$/)).toHaveCount(0);
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     await accessible(page);
     if (width > 390) wide.push(`${await link.innerText()}: ${width}`);
