@@ -39,7 +39,7 @@ export async function send(page: Page, path: string, body: unknown) {
   expect(res.ok(), await res.text()).toBe(true);
 }
 
-/** Opens every page in the menu at a phone's width, and fails if one is wider than the screen. Sign in as the owner first. */
+/** Opens every page in the menu at a phone's width, and fails if one is wider than the screen or not accessible. Sign in as the owner first. */
 export async function fitsPhone(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   const wide: string[] = [];
@@ -48,6 +48,7 @@ export async function fitsPhone(page: Page) {
     await expect(link).toHaveAttribute("aria-current", "page");
     await expect(page.locator("main h1, main h2, main [type=search]").first()).toBeVisible();
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    await accessible(page);
     if (width > 390) wide.push(`${await link.innerText()}: ${width}`);
   }
   expect(wide).toEqual([]);
