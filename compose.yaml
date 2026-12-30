@@ -1,0 +1,20 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["${BIND:-127.0.0.1}:3000:3000"]
+    environment:
+      DATABASE_URL: postgres://karobar:${DB_PASSWORD:?Set DB_PASSWORD in .env}@db:5432/karobar
+      ALLOW_HTTP: ${ALLOW_HTTP:-0}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment: { POSTGRES_USER: karobar, POSTGRES_DB: karobar, POSTGRES_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}" }
+    volumes: ["data:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U karobar"], interval: 5s, retries: 20 }
+volumes: { data: {} }
