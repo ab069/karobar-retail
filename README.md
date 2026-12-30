@@ -12,7 +12,7 @@ A till for a general store. It runs on one computer in the shop and keeps workin
 - **Stock**: goods by piece or by weight, deliveries, counts, low-stock warnings, import from a spreadsheet
 - **Branches**: separate stock, staff and drawers, with transfers between them
 - **Thermal printing** on a network receipt printer, Urdu included, or through the browser
-- **Backups** every day, by themselves
+- **Backups** every hour, by themselves
 - **Reports**: sales, profit, tax, best sellers
 - **English and Urdu**, on a computer, tablet or phone
 
@@ -40,7 +40,7 @@ Open <http://localhost:3000> and sign in with the staff code and PIN you just ch
 
 **To update**, run `git pull` and then `docker compose up -d --build`. Your data stays.
 
-**Backups** are made every day into the `backups` folder and kept for 30 days. Set `BACKUP_DIR` in `.env` to a folder that Google Drive or OneDrive syncs, so a fire or a theft doesn't take them too. To bring one back into a new, empty installation:
+**Backups** are made every hour the computer is on, one file for each day, into the `backups` folder. They are kept for 30 days. Set `BACKUP_DIR` in `.env` to a folder that Google Drive or OneDrive syncs, so a fire or a theft doesn't take them too. To bring one back into a new, empty installation:
 
 ```sh
 docker compose stop app
