@@ -30,7 +30,10 @@ services:
       - -c
       - |
         while true; do
-          file=/backups/karobar-$$(date +%Y-%m-%d).dump
+          # Nothing to keep before the first person exists, and a system that is being restored must not replace a good file.
+          [ "$$(psql -tAc 'select exists (select from staff)')" = t ] || { sleep 15; continue; }
+          # The number tells installations apart, so a new computer never overwrites the old one's backup of the same day.
+          file=/backups/karobar-$$(date +%Y-%m-%d)-$$(psql -tAc "select right(system_identifier::text, 6) from pg_control_system()").dump
           if pg_dump -Fc -f /backups/unfinished && mv /backups/unfinished "$$file"; then
             echo "Saved $$file"
             find /backups -name 'karobar-*.dump' -mtime +30 -delete
